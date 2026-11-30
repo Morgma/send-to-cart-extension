@@ -1,0 +1,22 @@
+#stc-add {
+  position: fixed;
+  right: 20px;
+  bottom: 20px;
+  z-index: 2147483000;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 18px;
+  border: 0;
+  border-radius: 999px;
+  background: #2f6f9f;
+  color: #fff;
+  font: 600 15px/1.2 "Amazon Ember", Arial, sans-serif;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, .28);
+  cursor: pointer;
+}
+#stc-add:hover { background: #255a82; }
+#stc-add:focus-visible { outline: 3px solid #ffd814; outline-offset: 2px; }
+#stc-add.stc-done { background: #1f7a4d; }
+#stc-add.stc-warn { background: #9a4a10; }
+#stc-add[hidden] { display: none; }

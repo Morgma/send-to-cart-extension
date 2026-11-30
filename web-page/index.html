@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Send to Cart</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+/* VOICE: friendly household utility, plain and quick to use on a phone
+   IDEA: a packing slip taped to a kraft shipping box
+   PICTURE: the slip itself — the working list is the picture
+   COLOUR and TYPE: kraft brown ground, white slip, black ink, packing-tape blue accent; Archivo + Plex Mono for item codes
+   LAYOUT: one calm column, slip centred, actions pinned at the slip's foot */
+:root{color-scheme:light dark;
+--bg:light-dark(#c9a26b,#3a2c1b);--slip:light-dark(#fffdf8,#1d1914);--ink:light-dark(#1b1712,#f3ece0);
+--mute:light-dark(#6d6252,#b3a690);--line:light-dark(#e4dccd,#3b342a);--tape:light-dark(#2f6f9f,#6fb0e0);--tapeink:light-dark(#fff,#0f1a24);--bad:light-dark(#a3321f,#f08a74)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Archivo,system-ui,sans-serif;overflow-x:clip;
+background-image:repeating-linear-gradient(90deg,rgba(0,0,0,.035) 0 2px,transparent 2px 7px)}
+.band{padding:clamp(28px,4vw,64px) max(5vw,16px)}
+.wrap{max-width:640px;margin:0 auto}
+h1{font-size:clamp(32px,6vw,44px);line-height:1.05;margin:0 0 8px;font-weight:800;text-wrap:balance}
+.lede{margin:0 0 24px;max-width:60ch}
+.slip{position:relative;background:var(--slip);border-radius:6px;padding:28px clamp(16px,4vw,32px) 24px;box-shadow:0 1px 0 rgba(0,0,0,.08),0 18px 40px -18px rgba(0,0,0,.45)}
+.slip::before{content:"";position:absolute;top:-14px;left:50%;width:150px;height:28px;transform:translateX(-50%) rotate(-2deg);background:var(--tape);opacity:.85;border-radius:2px}
+.slip h2{font-size:20px;margin:0 0 4px}
+.small{font-size:14px;color:var(--mute);margin:0}
+form{display:flex;gap:8px;margin:18px 0 6px;flex-wrap:wrap}
+input,button{font:inherit;font-size:16px}
+input[type=text],input[type=url]{flex:1 1 240px;min-height:44px;padding:10px 12px;border:1.5px solid var(--line);border-radius:6px;background:transparent;color:var(--ink)}
+input:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid var(--tape);outline-offset:2px}
+button,.btn{min-height:44px;padding:10px 16px;border-radius:6px;border:1.5px solid var(--ink);background:transparent;color:var(--ink);font-weight:600;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.primary{background:var(--tape);border-color:var(--tape);color:var(--tapeink)}
+.msg{min-height:22px;font-size:14px;margin:0}
+.msg.bad{color:var(--bad)}
+ul{list-style:none;margin:16px 0 0;padding:0;border-top:1.5px dashed var(--line)}
+li{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:10px;align-items:center;padding:12px 0;border-bottom:1.5px dashed var(--line)}
+.name{width:100%;min-height:40px;padding:6px 8px;border:1px solid transparent;border-radius:4px;background:transparent;color:var(--ink);font-weight:600}
+.name:hover,.name:focus{border-color:var(--line)}
+.code{display:block;font:500 13px "IBM Plex Mono",ui-monospace,monospace;color:var(--mute);padding-left:9px}
+.code a{color:inherit}
+.qty{display:flex;align-items:center;border:1.5px solid var(--line);border-radius:6px}
+.qty button{min-height:40px;min-width:40px;padding:0;border:0;font-size:20px}
+.qty span{min-width:26px;text-align:center;font-variant-numeric:tabular-nums;font-weight:600}
+.x{min-width:44px;padding:0;border-color:transparent;color:var(--mute);font-size:22px}
+.empty{padding:28px 0;text-align:center;color:var(--mute);border-bottom:1.5px dashed var(--line)}
+.foot{margin-top:18px;display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.foot .count{margin-right:auto;font-weight:600}
+.out{margin-top:16px;display:none}
+.out.on{display:block}
+.out pre{white-space:pre-wrap;margin:0;display:block;font:500 13px "IBM Plex Mono",ui-monospace,monospace;background:color-mix(in srgb,var(--tape) 10%,transparent);padding:10px 12px;border-radius:6px;overflow-wrap:anywhere;user-select:all}
+.actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:10px}
+.how{margin-top:28px}
+.how h2{font-size:20px;margin:0 0 8px}
+.how ol{margin:0;padding-left:22px}.how li{display:list-item;border:0;padding:4px 0}
+.undo{display:none;margin-left:6px;border:0;padding:0 4px;min-height:auto;text-decoration:underline;color:var(--tape)}
+@media(max-width:600px){li{grid-template-columns:minmax(0,1fr) auto}li .x{grid-column:2;grid-row:1}li .qty{grid-column:1;justify-self:start}}
+@media(prefers-reduced-motion:no-preference){li.new{animation:drop .35s ease-out}@keyframes drop{from{opacity:0;transform:translateY(-6px)}}}
+.title{font-weight:600}
+.pr{display:flex;align-items:center;flex-wrap:wrap;gap:6px 10px;padding:6px 0 0 9px;font-size:15px}
+.pr label{display:inline-flex;align-items:center;gap:4px;color:var(--mute)}
+.pr input{width:96px;min-height:40px;padding:6px 8px;border:1.5px solid var(--line);border-radius:6px;background:transparent;color:var(--ink);font:inherit;font-size:16px;text-align:right;font-variant-numeric:tabular-nums}
+.ext{font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+.total{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap;padding:14px 0 0;font-size:18px}
+.total b{font-size:24px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.total .small{flex-basis:100%}
+.fmt{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.fmt label{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 14px;border:1.5px solid var(--line);border-radius:999px;cursor:pointer;font-weight:600}
+.fmt label:has(input:checked){border-color:var(--tape);background:color-mix(in srgb,var(--tape) 14%,transparent)}
+.fmt input{accent-color:var(--tape);width:18px;height:18px;margin:0}
+#text a{color:var(--tape);font-weight:600}
+.preview{margin:0;padding:0;border-top:0}
+.preview li{grid-template-columns:minmax(0,1fr) auto;border-bottom:1px solid var(--line);padding:10px 0}
+.preview a{color:var(--tape);font-weight:600}
+</style>
+</head>
+<body>
+<main class="band"><div class="wrap">
+<h1>Send to Cart</h1>
+<p class="lede">Build a list of Amazon items, then send it to your parent in one message. They tap each item and add it to the Prime cart.</p>
+
+<section class="slip" aria-labelledby="slipTitle">
+<h2 id="slipTitle">My list</h2>
+<p class="small">Paste what Amazon's Share button copies, or any Amazon product link. Several at once is fine.</p>
+<form id="addForm" autocomplete="off">
+<input id="addIn" type="text" placeholder="Paste an Amazon link or shared text" aria-label="Amazon link or shared text">
+<button class="primary" type="submit">Add</button>
+</form>
+<p id="msg" class="msg" role="status"></p>
+<ul id="list"></ul>
+<div class="total" id="total" hidden><span>Estimated total</span><b id="sum"></b><p class="small" id="sumNote">Before tax and shipping. Prices on Amazon can change.</p></div>
+<div class="foot">
+<span class="count" id="count"></span>
+<button type="button" id="clear">Clear list</button><button type="button" class="undo" id="undo">Undo</button>
+<button type="button" class="primary" id="make">Make message</button>
+</div>
+<div class="out" id="out">
+<p class="small">Copy this and send it to your parent. Nothing is bought until they check out.</p>
+<div class="fmt" role="radiogroup" aria-label="Message format">
+<label><input type="radio" name="fmt" value="text" checked> Text message</label>
+<label><input type="radio" name="fmt" value="discord"> Discord</label>
+</div>
+<code><pre id="text"></pre></code>
+<div class="actions">
+<button type="button" class="primary" id="copy">Copy message</button>
+</div>
+<p class="small" style="margin-top:14px">Or, if your parent is on this device, tap each item here:</p>
+<ul class="preview" id="preview"></ul>
+</div>
+</section>
+
+<section class="how">
+<h2>How it works</h2>
+<ol>
+<li>In the Amazon app or site, open an item, tap <b>Share</b>, then <b>Copy</b>, and paste it above. The item name comes along automatically. If it doesn't, type a name in the box.</li>
+<li>Type the price you see on Amazon and set quantities. The page adds up an estimated total. Then tap <b>Make message</b> and <b>Copy message</b>.</li>
+<li>Text it to your parent. They tap each link, set the quantity on Amazon, tap <b>Add to Cart</b>, and check out with your card or gift-card balance.</li>
+</ol>
+<p class="small" style="margin-top:10px">Text messages turn the links into tappable links on their own. The Discord format shows each item name as a clickable link instead of a long address. Your list is saved on this device only.</p>
+</section>
+</div></main>
+
+<script>
+{
+const KEY='send-to-cart-v1';
+let items=[];let last=null;
+try{items=JSON.parse(localStorage.getItem(KEY)||'[]')||[]}catch(e){items=[]}
+items=items.filter(it=>it&&(it.asin||it.short));
+const $=id=>document.getElementById(id);
+const list=$('list'),msg=$('msg'),out=$('out');
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(items))}catch(e){}};
+const say=(t,bad)=>{msg.textContent=t;msg.className='msg'+(bad?' bad':'')};
+const money=n=>'$'+n.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+const toPrice=v=>{const n=parseFloat(String(v).replace(/[^0-9.]/g,''));return isFinite(n)&&n>=0?Math.round(n*100)/100:null};
+const lineOf=it=>it.price!=null?it.price*it.qty:null;
+const priced=()=>items.filter(it=>it.price!=null);
+const sumAll=()=>priced().reduce((a,it)=>a+lineOf(it),0);
+function updTotal(){const t=$('total');if(!items.length){t.hidden=true;return}t.hidden=false;const pc=priced().length;$('sum').textContent=pc?money(sumAll()):'—';$('sumNote').textContent='Before tax and shipping. Prices on Amazon can change.'+(pc&&pc<items.length?` ${items.length-pc} item${items.length-pc>1?'s':''} without a price ${items.length-pc>1?'are':'is'} not counted.`:'')}
+const linkOf=it=>it.asin?'https://www.amazon.com/dp/'+it.asin:it.short;
+
+function tidy(t){
+  return t.replace(/^\s*(amazon\.com\s*:\s*)/i,'')
+    .replace(/^\s*(check (this|it) out|check out this( deal| item| product)?( on amazon)?|i found this on amazon|look at this)[^:!]*[:!]?\s*/i,'')
+    .replace(/\s*(on amazon(\.com)?|at amazon\.com)\s*[:!.]?\s*$/i,'')
+    .replace(/^["'“”\s\-–—|:]+|["'“”\s\-–—|:]+$/g,'')
+    .replace(/\s+/g,' ').slice(0,90);
+}
+function slugName(url){
+  const m=url.match(/amazon\.[a-z.]+\/([^\/?#]+)\/(?:dp|gp\/product)\//i);
+  if(!m||/^(dp|gp)$/i.test(m[1]))return '';
+  try{return decodeURIComponent(m[1]).replace(/-/g,' ').slice(0,90)}catch(e){return ''}
+}
+function parse(text){
+  const found=[];
+  const re=/https?:\/\/[^\s<>"]+/gi;let m,prev=0;
+  while((m=re.exec(text))){
+    const u=m[0].replace(/[),.;!?]+$/,'');
+    const before=tidy(text.slice(prev,m.index).split(/\n/).filter(Boolean).pop()||'');
+    prev=m.index+m[0].length;
+    if(/^https?:\/\/(www\.)?(a\.co|amzn\.to|amzn\.eu|amzn\.com)\//i.test(u)){found.push({short:u.split('?')[0],name:before});continue}
+    const a=u.match(/(?:\/dp\/|\/gp\/product\/|\/gp\/aw\/d\/|\/product\/|\/ASIN\/|[?&]asin=)([A-Z0-9]{10})/i);
+    if(a)found.push({asin:a[1].toUpperCase(),name:before||slugName(u)});
+  }
+  if(!found.length){
+    for(const w of text.split(/[\s,]+/)){if(/^[A-Z0-9]{10}$/i.test(w)&&/\d/.test(w))found.push({asin:w.toUpperCase(),name:''})}
+  }
+  return found;
+}
+function render(){
+  if(!items.length){list.innerHTML='<li class="empty" style="display:block">Nothing on the list yet.</li>'}
+  else list.innerHTML=items.map((it,i)=>`<li data-i="${i}">
+    <div><input class="name" type="text" value="${esc(it.name)}" placeholder="What is it? (add a name)" aria-label="Name for item ${i+1}">
+    <span class="code"><a href="${esc(linkOf(it))}" target="_blank" rel="noopener">${esc(it.asin||it.short.replace(/^https?:\/\//,''))}</a></span>
+    <div class="pr"><label>$<input class="price" type="text" inputmode="decimal" value="${it.price!=null?it.price.toFixed(2):''}" placeholder="0.00" aria-label="Price each for item ${i+1}"></label><span>each</span><span class="ext" data-ext>${it.price!=null?'= '+money(it.price*it.qty):''}</span></div></div>
+    <div class="qty"><button type="button" data-a="minus" aria-label="Fewer">−</button><span aria-live="polite">${it.qty}</span><button type="button" data-a="plus" aria-label="More">+</button></div>
+    <button type="button" class="x" data-a="del" aria-label="Remove item">×</button></li>`).join('');
+  const n=items.reduce((a,b)=>a+b.qty,0);
+  $('count').textContent=items.length?`${items.length} item${items.length>1?'s':''} · ${n} total`:'';
+  $('make').disabled=!items.length;$('clear').disabled=!items.length;updTotal();
+  out.classList.remove('on');
+}
+$('addForm').addEventListener('submit',e=>{
+  e.preventDefault();
+  const v=$('addIn').value.trim();if(!v)return;
+  const found=parse(v);
+  let added=0,bumped=0;
+  for(const f of found){
+    const ex=items.find(x=>f.asin?x.asin===f.asin:x.short===f.short);
+    if(ex){ex.qty=Math.min(ex.qty+1,30);if(!ex.name&&f.name)ex.name=f.name;bumped++}
+    else{items.push(Object.assign(f,{qty:1}));added++}
+  }
+  if(!found.length){say('No Amazon item found in that. Try the link from Amazon\'s Share button.',true);return}
+  save();render();
+  const li=list.lastElementChild;if(li&&added)li.classList.add('new');
+  const unnamed=found.some(f=>!f.name);
+  say(`Added ${added} item${added===1?'':'s'}${bumped?`, raised quantity on ${bumped}`:''}.${unnamed?' Type a name for any item without one.':''}`);
+  $('addIn').value='';
+});
+list.addEventListener('click',e=>{
+  const b=e.target.closest('button[data-a]');if(!b)return;
+  const i=+b.closest('li').dataset.i,it=items[i];
+  if(b.dataset.a==='plus')it.qty=Math.min(it.qty+1,30);
+  if(b.dataset.a==='minus')it.qty=Math.max(it.qty-1,1);
+  if(b.dataset.a==='del')items.splice(i,1);
+  save();render();
+});
+list.addEventListener('focusout',e=>{if(e.target.classList.contains('price')){const it=items[+e.target.closest('li').dataset.i];e.target.value=it.price!=null?it.price.toFixed(2):''}});
+list.addEventListener('input',e=>{
+  if(e.target.classList.contains('price')){
+    const li=e.target.closest('li'),it=items[+li.dataset.i];
+    it.price=e.target.value.trim()===''?null:toPrice(e.target.value);
+    li.querySelector('[data-ext]').textContent=it.price!=null?'= '+money(lineOf(it)):'';
+    save();updTotal();out.classList.remove('on');return;
+  }
+  if(!e.target.classList.contains('name'))return;
+  items[+e.target.closest('li').dataset.i].name=e.target.value.slice(0,90);save();out.classList.remove('on');
+});
+$('clear').addEventListener('click',()=>{last=items;items=[];save();render();$('undo').style.display='inline';say('List cleared.')});
+$('undo').addEventListener('click',()=>{if(last){items=last;last=null;save();render();say('List restored.')}$('undo').style.display='none'});
+let plain='';
+function pdesc(it){
+  if(it.price==null)return it.qty>1?` (qty ${it.qty})`:'';
+  return it.qty>1?` — ${it.qty} × ${money(it.price)} = ${money(lineOf(it))}`:` — ${money(it.price)}`;
+}
+function totLine(b){
+  const pc=priced().length;if(!pc)return '';
+  const miss=items.length-pc;
+  return `\n\n${b}Estimated total: ${money(sumAll())}${b}\n(before tax and shipping${miss?`; ${miss} item${miss>1?'s':''} not priced`:''})`;
+}
+const fmt=()=>document.querySelector('input[name=fmt]:checked').value;
+function build(){
+  const f=fmt();
+  if(f==='discord'){
+    plain='**Please add these to the Amazon cart:**\n'+items.map((it,i)=>`${i+1}. [${(it.name||'Item').replace(/[\[\]]/g,'')}](<${linkOf(it)}>)${pdesc(it)}`).join('\n')+totLine('**');
+    $('text').innerHTML='<b>Please add these to the Amazon cart:</b>\n'+items.map((it,i)=>`${i+1}. <a href="${esc(linkOf(it))}" target="_blank" rel="noopener">${esc(it.name||'Item')}</a>${esc(pdesc(it))}`).join('\n')+esc(totLine('')).replace(/^\n\n(.*?)(\n|$)/,'\n\n<b>$1</b>$2');
+  }else{
+    plain='Please add these to the Amazon cart:\n\n'+items.map((it,i)=>`${i+1}. ${it.name||'Item'}${pdesc(it)}\n${linkOf(it)}`).join('\n\n')+totLine('');
+    $('text').innerHTML='Please add these to the Amazon cart:\n\n'+items.map((it,i)=>`${i+1}. ${esc(it.name||'Item')}${esc(pdesc(it))}\n<a href="${esc(linkOf(it))}" target="_blank" rel="noopener">${esc(linkOf(it))}</a>`).join('\n\n')+esc(totLine(''));
+  }
+}
+document.querySelectorAll('input[name=fmt]').forEach(r=>r.addEventListener('change',build));
+$('make').addEventListener('click',()=>{
+  build();
+  $('preview').innerHTML=items.map(it=>`<li><a href="${esc(linkOf(it))}" target="_blank" rel="noopener">${esc(it.name||'Item')}</a><span class="title">× ${it.qty}</span></li>`).join('');
+  out.classList.add('on');
+  out.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'nearest'});
+});
+$('copy').addEventListener('click',async()=>{
+  const t=plain;
+  try{await navigator.clipboard.writeText(t);$('copy').textContent='Copied!'}
+  catch(e){const r=document.createRange();r.selectNodeContents($('text'));const s=getSelection();s.removeAllRanges();s.addRange(r);$('copy').textContent='Selected — copy it'}
+  setTimeout(()=>{$('copy').textContent='Copy message'},2200);
+});
+render();
+}
+</script>
+</body>
+</html>
