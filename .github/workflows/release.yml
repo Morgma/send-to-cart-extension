@@ -1,7 +1,10 @@
 name: Release extension
 
-# Push a tag like v1.0.1 to build the ZIP and publish a GitHub release.
+# Builds the extension ZIP and publishes a GitHub release.
+# Start it from the Actions tab ("Run workflow"), or push a tag like v1.0.1.
+# The release is named after the version in extension/manifest.json.
 on:
+  workflow_dispatch:
   push:
     tags:
       - "v*"
@@ -16,20 +19,27 @@ jobs:
       - name: Check out
         uses: actions/checkout@v4
 
-      - name: Check that the tag matches manifest.json
+      - name: Work out the version
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          TAG="${GITHUB_REF_NAME#v}"
           MANIFEST=$(jq -r .version extension/manifest.json)
-          if [ "$TAG" != "$MANIFEST" ]; then
-            echo "::error::Tag v$TAG does not match extension/manifest.json version $MANIFEST. Update the manifest or the tag."
+          VERSION="v$MANIFEST"
+          if [ "$GITHUB_REF_TYPE" = "tag" ] && [ "$GITHUB_REF_NAME" != "$VERSION" ]; then
+            echo "::error::Tag $GITHUB_REF_NAME does not match extension/manifest.json version $MANIFEST. Update the manifest or the tag."
             exit 1
           fi
+          if gh release view "$VERSION" >/dev/null 2>&1; then
+            echo "::error::Release $VERSION already exists. Bump the version in extension/manifest.json first."
+            exit 1
+          fi
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
 
       - name: Build ZIP
         run: |
           rm -rf build && mkdir -p build/send-to-cart
           cp -r extension/. build/send-to-cart/
-          cd build && zip -qr "send-to-cart-${GITHUB_REF_NAME}.zip" send-to-cart
+          cd build && zip -qr "send-to-cart-${VERSION}.zip" send-to-cart
 
       - name: Publish release
         env:
@@ -38,12 +48,12 @@ jobs:
           cat > notes.md <<'NOTES'
           ## Install or update in Opera
 
-          1. Download **send-to-cart-${{ github.ref_name }}.zip** below and unzip it somewhere it can stay (for example Documents). You'll get a folder named `send-to-cart`.
+          1. Download the **send-to-cart** ZIP below and unzip it somewhere it can stay (for example Documents). You'll get a folder named `send-to-cart`.
           2. Open `opera://extensions` and turn on **Developer mode**.
           3. First install: click **Load unpacked** and pick the `send-to-cart` folder.
              Updating: replace the old `send-to-cart` folder's contents with the new ones, then click the reload arrow on Send to Cart. Your list and Discord settings are kept.
 
           Full setup, including the Discord webhook: see `README.txt` inside the folder.
           NOTES
-          gh release create "$GITHUB_REF_NAME" "build/send-to-cart-${GITHUB_REF_NAME}.zip" \
-            --title "Send to Cart ${GITHUB_REF_NAME}" --notes-file notes.md
+          gh release create "$VERSION" "build/send-to-cart-${VERSION}.zip" \
+            --target "$GITHUB_SHA" --title "Send to Cart ${VERSION}" --notes-file notes.md

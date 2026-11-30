@@ -25,6 +25,6 @@ Amazon's old `gp/aws/cart/add.html` link came up with an empty cart when we test
 ## Making a new release
 
 1. Bump `version` in `extension/manifest.json` (for example `1.0.1`) and commit.
-2. Tag and push: `git tag v1.0.1 && git push origin v1.0.1`.
+2. On GitHub, open **Actions → Release extension → Run workflow** (or push a matching tag, `git tag v1.0.1 && git push origin v1.0.1`).
 
-GitHub Actions checks that the tag matches the manifest, zips the extension and publishes the release.
+The workflow reads the version from the manifest, zips the extension and publishes release `v<version>`. It stops if that release already exists.
